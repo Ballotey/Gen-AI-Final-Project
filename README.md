@@ -1,6 +1,6 @@
-# Preference Alignment on a Small Language Model: Base vs SFT vs SFT->DPO vs ORPO
+# Preference Alignment on a Small Language Model: Base vs SFT vs SFT → DPO vs ORPO
 #### DS 5690: Generative AI Models in Theory and Practice (Fall 2026), Final Project
-#### Team: Benardicta Allotey, Kevin Amanna, Rahul Patel
+#### Team: Benardicta Allotey, Rowan Amanna, Rahul Patel
 
 #### Video Presentation: 
 #### Demo:
@@ -10,11 +10,11 @@
 ## Summary
 
 We aligned the same 0.5B base model (Qwen2.5-0.5B) with three post-training recipes under an identical data and compute budget (3,000 UltraFeedback preference pairs, LoRA, one epoch, a free Colab T4) and compared them with an LLM judge, an independent reward model, a knowledge benchmark and training cost.
-- **SFT -> DPO was the strongest model.** An LLM judge preferred it over SFT 59% of the time (95% CI 55-64%), and a independent reward model ranked it highest.
+- **SFT → DPO was the strongest model.** An LLM judge preferred it over SFT 59% of the time (95% CI 55-64%), and a independent reward model ranked it highest.
 - **DPO made answers 2.3x longer, but its advantage is not a length effect.** After controlling for length, its win rate rose to 63%, and it produced half as many repetitive, looping answers as SFT (17% vs 34%).
 - **ORPO stayed concise and was cheaper in time (one stage), but did not measurably imporve on SFT** (win rate 53%, CI includes 50%) and needed 2.5x more GPU memory.
 - **No measurable "alignment tax"** on ARC-Easy.
-- A practical finding: **LoRA on a base model cannot learn to stop with the standard ChatML forma**t, because the base model never learned the <|im_end|> token. We fixed this by ending answers with the pretrained <|endoftext|> token (see Methods).
+- A practical finding: **LoRA on a base model cannot learn to stop with the standard ChatML forma**t, because the base model never learned the <|im_end|> token. We fixed this by ending answers with the pretrained <|endoftext|> token (see [Methods](#2-Methods)).
 
 
 
@@ -31,7 +31,7 @@ Base learning models predict text; they don't follow instructions or prefer help
 Most published comparisons use 7B+ models and large GPU budgets. Students, small labs and on-device applications work with sub-1B models in free hardware. We wanted to know whether the published differences survive in that regime, and whether a single-stage method (ORPO) is a good trade-off when compute is tight.
 
 **Background**
-- **InstructGPT** (Ouyang et al., 2022) established SFT -> reward model -> PPO.
+- **InstructGPT** (Ouyang et al., 2022) established SFT → reward model → PPO.
 - **DPO** (Rafailov et al., 2023) showed RLHF can be solved with a simple classification-style loss on preference pairs. **Zephyr** (Tunstall et al., 2023) used exactly SFT→DPO on UltraFeedback to build a strong 7B assistant, the recipe we reproduce at small scale.
 - **ORPO** (Hong et al., 2024) combines SFT and preference learning in one loss without a reference model.
 - **Length bias**: RLHF and DPO models tend to get longer, and evaluators (human or model) tend to prefer longer answers (Singhal et al., 2023; Park et al., 2024). This motivated length-controlled win rates (Dubois et al., 2024), which we adapt.
@@ -182,3 +182,44 @@ notebooks/alignment_demo.ipynb launches a Gradio app with two tabs:
 - Browse evaluation results: all 150 evaluation prompts with saved answers, reward scores and judge verdicts (no GPU needed; set LOAD_MODELS = False).
 
 Hosted link (temporary, while our Colab session runs): [GRADIO LINK]. If it has expired, run the notebook. It prints a new public link.
+
+## How to Reporduce
+All notebook run on Google Colab with a free T4 GPU. Total GPU time is about 2.5 hours.
+1. Shared Drive folder: create MyDrive/alignment_project (teammates add the shared folder as a shortcut in My Drive).
+2. Training: open alignment_starter.ipynb, set SMOKE_TEST = False, and run in order: install → mount → config → setup → data → SFT → DPO → ORPO → generation (Section 6, one line per model). Each training run saves checkpoints to Drive and resumes after a disconnect.
+3. Evaluation: open alignment_evaluation.ipynb, run once with QUICK_TEST = True, then with False (≈60 min, mostly the judge).
+4. Demo: open alignment_demo.ipynb and run all cells.
+
+## Models, data and licenses
+| **Resource**	| Use	| License |
+| --- | --- | --- |
+| [Qwen/Qwen2.5-0.5B](https://huggingface.co/Qwen/Qwen2.5-0.5B)	| base model for all conditions	| Apache 2.0 |
+| [Qwen/Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)	| LLM judge	| Apache 2.0 |
+| [Skywork/Skywork-Reward-V2-Qwen3-1.7B](https://huggingface.co/Skywork/Skywork-Reward-V2-Qwen3-1.7B)	| reward model (evaluation only)	| Apache 2.0 |
+| [trl-lib/ultrafeedback_binarized](https://huggingface.co/datasets/trl-lib/ultrafeedback_binarized)	| training pairs and eval prompts	| derived from [UltraFeedback](https://huggingface.co/datasets/openbmb/UltraFeedback) (MIT) |
+| [allenai/ai2_arc](https://huggingface.co/datasets/allenai/ai2_arc) (ARC-Easy)	| alignment-tax benchmark	CC BY-SA 4.0 |
+| Hugging Face TRL, PEFT, Transformers	| training and inference	| Apache 2.0 |
+
+## Team contributions
+| Member	| Owned	| Also contributed |
+| --- | --- | --- |
+| Benardicta Allotey	| data pipeline, SFT, chat-format diagnosis and fix, human-eval coordination	| DPO training run, evaluation run, README |
+| Rowan Amanna	| DPO (training, analysis of training curves, generation)	| Drive setup debugging, video |
+| Rahul Patel |	ORPO (training, memory fix, generation), evaluation harness	| demo, video |
+
+## References
+
+- Clark, P., et al. (2018). Think you have solved question answering? Try ARC, the AI2 Reasoning Challenge. arXiv:1803.05457.
+- Cui, G., et al. (2023). UltraFeedback: Boosting language models with high-quality feedback. arXiv:2310.01377.
+- Dubois, Y., et al. (2024). Length-controlled AlpacaEval: A simple way to debias automatic evaluators. arXiv:2404.04475.
+- Hong, J., Lee, N., & Thorne, J. (2024). ORPO: Monolithic preference optimization without reference model. arXiv:2403.07691.
+- Hu, E. J., et al. (2021). LoRA: Low-rank adaptation of large language models. arXiv:2106.09685.
+- Liu, C. Y., et al. (2025). Skywork-Reward-V2: Scaling preference data curation via human-AI synergy. arXiv:2507.01352.
+- Ouyang, L., et al. (2022). Training language models to follow instructions with human feedback. arXiv:2203.02155.
+- Park, R., et al. (2024). Disentangling length from quality in direct preference optimization. arXiv:2403.19159.
+- Qwen Team (2024). Qwen2.5 technical report. arXiv:2412.15115.
+- Rafailov, R., et al. (2023). Direct preference optimization: Your language model is secretly a reward model. arXiv:2305.18290.
+- Singhal, P., et al. (2023). A long way to go: Investigating length correlations in RLHF. arXiv:2310.03716.
+- Tunstall, L., et al. (2023). Zephyr: Direct distillation of LM alignment. arXiv:2310.16944.
+- Zheng, L., et al. (2023). Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. arXiv:2306.05685.
+von Werra, L., et al. TRL: Transformer Reinforcement Learning. https://github.com/huggingface/trl
