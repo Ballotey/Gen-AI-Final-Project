@@ -2,7 +2,7 @@
 #### DS 5690: Generative AI Models in Theory and Practice (Fall 2026), Final Project
 #### Team: Benardicta Allotey, Rowan Amanna, Rahul Patel
 
-#### Video Presentation: 
+#### Video Presentation: [DS_5690_Final_Video_compressed.mp4](DS_5690_Final_Video_compressed.mp4)
 #### Demo: [notebooks/alignment_demo.ipynb](notebooks/alignment_demo.ipynb) (Gradio app; see [Demo](#demo)).
 
 
