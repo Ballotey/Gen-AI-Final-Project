@@ -3,18 +3,19 @@
 #### Team: Benardicta Allotey, Rowan Amanna, Rahul Patel
 
 #### Video Presentation: 
-#### Demo: notebooks/alignment_demo.ipynb (Gradio app; see [Demo](#Demo)).
+#### Demo: [notebooks/alignment_demo.ipynb](notebooks/alignment_demo.ipynb) (Gradio app; see [Demo](#demo)).
 
 
 
 ## Summary
 
 We aligned the same 0.5B base model (Qwen2.5-0.5B) with three post-training recipes under an identical data and compute budget (3,000 UltraFeedback preference pairs, LoRA, one epoch, a free Colab T4) and compared them with an LLM judge, an independent reward model, a knowledge benchmark and training cost.
-- **SFT → DPO was the strongest model.** An LLM judge preferred it over SFT 59% of the time (95% CI 55-64%), and a independent reward model ranked it highest.
+- **SFT → DPO was the strongest model.** An LLM judge preferred it over SFT 59% of the time (95% CI 55-64%), and an independent reward model ranked it highest.
 - **DPO made answers 2.3x longer, but its advantage is not a length effect.** After controlling for length, its win rate rose to 63%, and it produced half as many repetitive, looping answers as SFT (17% vs 34%).
-- **ORPO stayed concise and was cheaper in time (one stage), but did not measurably imporve on SFT** (win rate 53%, CI includes 50%) and needed 2.5x more GPU memory.
+- **ORPO stayed concise and was cheaper in time (one stage), but did not measurably improve on SFT** (win rate 53%, CI includes 50%) and needed 2.5x more GPU memory.
 - **No measurable "alignment tax"** on ARC-Easy.
-- A practical finding: **LoRA on a base model cannot learn to stop with the standard ChatML forma**t, because the base model never learned the <|im_end|> token. We fixed this by ending answers with the pretrained <|endoftext|> token (see [Methods](#2-Methods)).
+- A practical finding: **LoRA on a base model cannot learn to stop with the standard ChatML format**, because the base model never learned the <|im_end|> token. We fixed this by ending answers with the pretrained <|endoftext|> token (see [Methods](#2-methods)).
+- **Blind human ratings agreed**: DPO scored 3.24/5 vs 1.98 for SFT.
 
 
 
@@ -23,12 +24,12 @@ We aligned the same 0.5B base model (Qwen2.5-0.5B) with three post-training reci
 **What we wanted to understand**
 Base learning models predict text; they don't follow instructions or prefer helpful answers. Post-training turns them into assistants. The classic recipe (InstructGPT) is supervised fine-tuning (SFT) followed by RLHF with a learned reward model and PPO, which is powerful but complex and expensive. Newer methods skip the reward model and learn directly from preference pairs (a prompt with a chosen and a rejected answer):
 - **DPO** (Direct Preference Optimization) reparametrizes the RLHF objective so the policy itself acts as an implicit reward model. It is usually run after SFT and needs a frozen reference model.
-- **ORPO** (Odds-Ratio Preference Optimization) folds the preference signal into SFT through and odds-ratio penalty, so it trains in **one stage from the base model** with **no reference model**.
+- **ORPO** (Odds-Ratio Preference Optimization) folds the preference signal into SFT through an odds-ratio penalty, so it trains in **one stage from the base model** with **no reference model**.
 
-**Question**: With the same small model, data and compute budget, how do these methods compare in response quality, length bias, and retrained general ability and cost?
+**Question**: With the same small model, data and compute budget, how do these methods compare in response quality, length bias, and retained general ability and cost?
 
 **Why it matters**
-Most published comparisons use 7B+ models and large GPU budgets. Students, small labs and on-device applications work with sub-1B models in free hardware. We wanted to know whether the published differences survive in that regime, and whether a single-stage method (ORPO) is a good trade-off when compute is tight.
+Most published comparisons use 7B+ models and large GPU budgets. Students, small labs and on-device applications work with sub-1B models on free hardware. We wanted to know whether the published differences survive in that regime, and whether a single-stage method (ORPO) is a good trade-off when compute is tight.
 
 **Background**
 - **InstructGPT** (Ouyang et al., 2022) established SFT → reward model → PPO.
@@ -80,7 +81,7 @@ All models answered the same 150 held-out prompts with **greedy decoding** (dete
 | LLM-judge win rate	| pairwise preference	| Qwen2.5-7B-Instruct (4-bit) picks the better of two answers; we read P("A") vs P("B") from its logits; **every pair judged in both orders** to cancel position bias |
 | Length-controlled win rate	| is the win just length?	| logistic fit of P(win) on the log-length ratio; report the predicted win rate at equal length |
 | Alignment tax	| general knowledge retained	| ARC-Easy, 200 questions, log-likelihood multiple choice (acc_norm) |
-| Human evaluation	| ground-truth check of the judge	| 30 prompts × 4 models, blind, shuffled, rated 1–5 by all three team members |
+| Human evaluation	| ground-truth check of the judge	| 14 prompts × 4 models, blind, shuffled, rated 1–5 by all three team members |
 | Cost |	practicality	| training time, peak GPU memory |
 
 Uncertainty: 95% bootstrap confidence intervals (2,000 resamples) over prompts. Comparisons: each model vs **SFT** (the shared starting point), plus DPO vs ORPO directly.
@@ -103,8 +104,12 @@ Uncertainty: 95% bootstrap confidence intervals (2,000 resamples) over prompts. 
 | ORPO vs SFT	| 0.527	| 0.484–0.571	| 0.527	| 0.486–0.570	| +0.08 |
 | DPO vs ORPO	| 0.569	| 0.525–0.612	| 0.599	| 0.540–0.655	| −0.13 |
 
-Judge order-consistency (same winner in both order): **[XX%]**.
-[Win rates]
+Judge order-consistency (same winner in both orders): **42.8%**.
+
+The judge picked the same winner in both orders in fewer than half of comparisons, so it has a strong position bias and its individual verdicts are unreliable. Averaging both orders removes this bias from the aggregate win rates but weakens their signal, so we treat the judge as one of three evaluators and rely on its agreement with the reward model and the human ratings.
+
+<img width="878" height="288" alt="image" src="https://github.com/user-attachments/assets/7545a69e-6e78-4ce5-b3da-725a6b6784a5" />
+
 
 **Reward-model scores**
 | **Model**	| **Mean reward**	| **95% CI**	| **Correlation with length** |
@@ -114,17 +119,20 @@ Judge order-consistency (same winner in both order): **[XX%]**.
 | SFT → DPO	| −2.15	| −2.83 to −1.46	| −0.34 |
 | ORPO 	| −2.79	| −3.43 to −2.17	| −0.30 |
 
-[Reward scores]
+<img width="878" height="288" alt="image" src="https://github.com/user-attachments/assets/1eb08043-1422-419c-9d96-5b396c3f6e9a" />
+
 
 **Response length**
-[Response lengths]
+<img width="876" height="515" alt="image" src="https://github.com/user-attachments/assets/88b8cacd-dab7-404f-b13e-b99f5fe4fbe2" />
+
 
 **Training dynamics**
-[DPO training curves]
+<img width="876" height="205" alt="image" src="https://github.com/user-attachments/assets/413d11d5-1a58-42ad-b7b7-ee5faf00ddbf" />
 
 DPO's reward accuracy (how often the chosen answer gets a higher implicit reward than the rejected one) stayed well above chance on unseen pairs: 0.76 in the first half of training, 0.70 in the second, with a positive margin throughout. Both implicit rewards became negative (chosen −0.34 → −1.02), meaning DPO lowered the likelihood of chosen answers too, only less than rejected ones.
 
-[ORPO training curves]
+<img width="878" height="207" alt="image" src="https://github.com/user-attachments/assets/aa1f448b-dc50-4911-91a2-034d21a8dc6e" />
+
 
 **Training cost**
 | Method	| Train time	| Pipeline time	| Peak GPU memory	| Stop probability |
@@ -135,11 +143,20 @@ DPO's reward accuracy (how often the chosen answer gets a higher implicit reward
 
 **Human evaluation**
 
-[TO FILL: mean rating per model from results/human_eval_summary.csv, and whether the ranking agrees with the judge.]
+Three team members blindly rated 14 prompts × 4 models (model names hidden, order shuffled) on a 1–5 scale for helpfulness, accuracy and instruction-following, penalizing repetition and truncation and not rewarding length by itself. Each answer's score is the mean of the three ratings (14 answers per model).
+
+| Model	| Mean rating	| Std |
+| --- | --- | --- |
+| Base	| 2.19	| 1.56 |
+| SFT	| 1.98	| 1.10 |
+| SFT → DPO	| 3.24	| 1.37 |
+| ORPO	| 2.57	| 1.38 |
+
+Human raters agreed with the LLM judge and the reward model on the main finding: DPO was clearly rated highest, more than a point above SFT. ORPO was rated slightly above SFT, also consistent with the judge. The one disagreement is that raters scored the base model slightly above SFT (2.19 vs 1.98), whereas the judge and reward model preferred SFT. Given 14 prompts and standard deviations above 1, differences this small are within noise. Only the DPO gap is large relative to the variation.
 
 ## 5. Discussion
 
-**DPO improved quality, and the improvement isn't explained by length.** DPO beat SFT on the judge (59%, CI excluding 50%) and had the best reward-model score, so two independent evaluators agree. DPO's answers were 2.3× longer, the length increase reported in prior work. But three observations argue that length is not what earned the wins:
+**DPO improved quality, and the improvement isn't explained by length.** DPO beat SFT on the judge (59%, CI excluding 50%) and had the best reward-model score, and blind human ratings also ranked DPO first, so three independent evaluations agree. DPO's answers were 2.3× longer, the length increase reported in prior work. But three observations argue that length is not what earned the wins:
   1. The length-controlled win rate went up (0.59 → 0.63). The judge's length slope was negative: it slightly preferred the shorter answer of a pair.
   2. The reward model scored longer answers lower for every model (r = −0.30 to −0.52), so it wasn't rewarding length either.
   3. DPO's extra length was mostly content, not repetition. It looped in 17% of answers vs 34% for SFT.
@@ -154,7 +171,7 @@ A plausible mechanism: rejected answers in UltraFeedback are often lower-quality
 
 **What the results do not show**
 - **Not a general ranking of methods**. One model size, one dataset, one hyperparameter setting per method, one seed.
-- **The judge is a proxy.** It is a 7B model in 4-bit from the same family as our models (possible self-preference), and our prompt told it not to favor length and to penalize repetition, which likely contributed to the negative length slope. Human ratings (Section 4) are the check on this.
+- **The judge is a proxy.** It is a 7B model in 4-bit from the same family as our models (possible self-preference), and our prompt told it not to favor length and to penalize repetition, which likely contributed to the negative length slope. Human ratings (Section 4) agree with the judge on the main result (DPO best), which supports using it as a proxy here. Its order-consistency was only 42.8%, so its verdicts on individual prompts should not be trusted; only the averaged, aggregate win rates are meaningful.
 - **Reward-score intervals overlap** between DPO and SFT. The judge result is the stronger evidence for that difference.
 
 ## 6. Conclusions
@@ -163,9 +180,10 @@ A plausible mechanism: rejected answers in UltraFeedback are often lower-quality
 - **Scale**: 0.5B model, 3k pairs, 1 epoch, LoRA only. Larger models or full fine-tuning may behave differently.
 - **Hyperparameters**: one learning rate and β/λ per method; differences could partly come from tuning rather than the method.
 - **Evaluation size**: 150 prompts and 200 ARC questions give wide intervals; small differences aren't resolvable.
-- **Judge and reward model biases**: same-family judge, a length-aware judging prompt, and the reward model's own preferences.
+- **Judge reliability**: low order-consistency (42.8%), same model family as the evaluated models, and a length-aware judging prompt.
 - **Looping metric is crude**: legitimately repetitive answers (lists) can be flagged; use it for comparing models, not as an absolute rate.
 - **Single run per method**: no variance across seeds.
+- **The human evaluation is small** (14 prompts, raters who are also the authors), so it is a sanity check on the LLM judge rather than a definitive human study.
 
 **Next steps**
 - Sweep β/λ and learning rates (especially for ORPO) and repeat with 3 seeds.
@@ -177,18 +195,20 @@ A plausible mechanism: rejected answers in UltraFeedback are often lower-quality
 This project applies the post-training pipeline covered in the course: supervised instruction tuning, preference optimization as an alternative to PPO-based RLHF, parameter-efficient adaptation (LoRA), and evaluation of generative models (LLM-as-judge, reward models, benchmark log-likelihood scoring). The chat-format failure is a concrete illustration of how tokenization and special tokens interact with adaptation methods.
 
 ## Demo
-notebooks/alignment_demo.ipynb launches a Gradio app with two tabs:
+[notebooks/alignment_demo.ipynb](notebooks/alignment_demo.ipynb) launches a Gradio app with two tabs:
 - Live: type any prompt and compare all four models side by side, each scored by the reward model (T4 GPU).
 - Browse evaluation results: all 150 evaluation prompts with saved answers, reward scores and judge verdicts (no GPU needed; set LOAD_MODELS = False).
 
-Hosted link (temporary, while our Colab session runs): [GRADIO LINK]. If it has expired, run the notebook. It prints a new public link.
+Hosted link (temporary, while our Colab session runs): [GRADIO LINK](https://c7fd9439468405d5e7.gradio.live/). If it has expired, run the notebook. It prints a new public link.
 
-## How to Reporduce
-All notebook run on Google Colab with a free T4 GPU. Total GPU time is about 2.5 hours.
+## How to Reproduce
+All notebooks run on Google Colab with a free T4 GPU. Total GPU time is about 2.5 hours.
 1. Shared Drive folder: create MyDrive/alignment_project (teammates add the shared folder as a shortcut in My Drive).
-2. Training: open alignment_starter.ipynb, set SMOKE_TEST = False, and run in order: install → mount → config → setup → data → SFT → DPO → ORPO → generation (Section 6, one line per model). Each training run saves checkpoints to Drive and resumes after a disconnect.
-3. Evaluation: open alignment_evaluation.ipynb, run once with QUICK_TEST = True, then with False (≈60 min, mostly the judge).
-4. Demo: open alignment_demo.ipynb and run all cells.
+2. Training: open [alignment_starter.ipynb](notebooks/alignment_starter.ipynb), set SMOKE_TEST = False, and run in order: install → mount → config → setup → data → SFT → DPO → ORPO → generation (Section 6, one line per model). Each training run saves checkpoints to Drive and resumes after a disconnect.
+3. Evaluation: open [alignment_evaluation.ipynb](notebooks/alignment_evaluation.ipynb), run once with QUICK_TEST = True, then with False (≈60 min, mostly the judge).
+4. Demo: open [notebooks/alignment_demo.ipynb](notebooks/alignment_demo.ipynb) and run all cells.
+
+Pinned versions: trl==1.20.0, peft==0.22.0, transformers==5.27.0, datasets==5.2.0, gradio==6.33.0, plus bitsandbytes for the 4-bit judge.
 
 ## Models, data and licenses
 | **Resource**	| Use	| License |
@@ -197,7 +217,7 @@ All notebook run on Google Colab with a free T4 GPU. Total GPU time is about 2.5
 | [Qwen/Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)	| LLM judge	| Apache 2.0 |
 | [Skywork/Skywork-Reward-V2-Qwen3-1.7B](https://huggingface.co/Skywork/Skywork-Reward-V2-Qwen3-1.7B)	| reward model (evaluation only)	| Apache 2.0 |
 | [trl-lib/ultrafeedback_binarized](https://huggingface.co/datasets/trl-lib/ultrafeedback_binarized)	| training pairs and eval prompts	| derived from [UltraFeedback](https://huggingface.co/datasets/openbmb/UltraFeedback) (MIT) |
-| [allenai/ai2_arc](https://huggingface.co/datasets/allenai/ai2_arc) (ARC-Easy)	| alignment-tax benchmark	CC BY-SA 4.0 |
+| [allenai/ai2_arc](https://huggingface.co/datasets/allenai/ai2_arc) (ARC-Easy)	| alignment-tax benchmark	| CC BY-SA 4.0 |
 | Hugging Face TRL, PEFT, Transformers	| training and inference	| Apache 2.0 |
 
 ## Team contributions
@@ -222,4 +242,4 @@ All notebook run on Google Colab with a free T4 GPU. Total GPU time is about 2.5
 - Singhal, P., et al. (2023). A long way to go: Investigating length correlations in RLHF. arXiv:2310.03716.
 - Tunstall, L., et al. (2023). Zephyr: Direct distillation of LM alignment. arXiv:2310.16944.
 - Zheng, L., et al. (2023). Judging LLM-as-a-judge with MT-Bench and Chatbot Arena. arXiv:2306.05685.
-von Werra, L., et al. TRL: Transformer Reinforcement Learning. https://github.com/huggingface/trl
+- von Werra, L., et al. TRL: Transformer Reinforcement Learning. https://github.com/huggingface/trl
