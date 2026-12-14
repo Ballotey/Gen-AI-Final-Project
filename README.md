@@ -201,6 +201,16 @@ This project applies the post-training pipeline covered in the course: supervise
 
 Hosted link (temporary, while our Colab session runs): [GRADIO LINK](https://c7fd9439468405d5e7.gradio.live/). If it has expired, run the notebook. It prints a new public link.
 
+## Repository structure
+- notebooks/
+    – training, evaluation and demo notebooks
+- data/
+    – the exact training pairs and evaluation prompts
+- figures/
+  – all plots used in this README
+- results/
+  – CSV results, model outputs and training logs
+
 ## How to Reproduce
 All notebooks run on Google Colab with a free T4 GPU. Total GPU time is about 2.5 hours.
 1. Shared Drive folder: create MyDrive/alignment_project (teammates add the shared folder as a shortcut in My Drive).
