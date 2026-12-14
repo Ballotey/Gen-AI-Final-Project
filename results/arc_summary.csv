@@ -1,0 +1,5 @@
+model,acc,acc_norm,acc_norm_ci_low,acc_norm_ci_high
+base,0.665,0.53,0.46,0.6
+sft,0.675,0.62,0.55,0.69
+dpo,0.665,0.57,0.5,0.64
+orpo,0.655,0.535,0.465,0.605

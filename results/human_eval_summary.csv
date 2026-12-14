@@ -1,0 +1,5 @@
+model,mean,std,count
+base,2.19,1.56,14
+sft,1.98,1.1,14
+dpo,3.24,1.37,14
+orpo,2.57,1.38,14

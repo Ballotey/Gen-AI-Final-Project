@@ -12,7 +12,7 @@
 We aligned the same 0.5B base model (Qwen2.5-0.5B) with three post-training recipes under an identical data and compute budget (3,000 UltraFeedback preference pairs, LoRA, one epoch, a free Colab T4) and compared them with an LLM judge, an independent reward model, a knowledge benchmark and training cost.
 - **SFT → DPO was the strongest model.** An LLM judge preferred it over SFT 59% of the time (95% CI 55-64%), and an independent reward model ranked it highest.
 - **DPO made answers 2.3x longer, but its advantage is not a length effect.** After controlling for length, its win rate rose to 63%, and it produced half as many repetitive, looping answers as SFT (17% vs 34%).
-- **ORPO stayed concise and was cheaper in time (one stage), but did not measurably improve on SFT** (win rate 53%, CI includes 50%) and needed 2.5x more GPU memory.
+- **ORPO stayed concise and was cheaper in time (one stage), but did not measurably improve on SFT** (win rate 53%, CI includes 50%) and needed 2.5x the GPU memory of SFT (2.2x DPO).
 - **No measurable "alignment tax"** on ARC-Easy.
 - A practical finding: **LoRA on a base model cannot learn to stop with the standard ChatML format**, because the base model never learned the <|im_end|> token. We fixed this by ending answers with the pretrained <|endoftext|> token (see [Methods](#2-methods)).
 - **Blind human ratings agreed**: DPO scored 3.24/5 vs 1.98 for SFT.
@@ -22,7 +22,7 @@ We aligned the same 0.5B base model (Qwen2.5-0.5B) with three post-training reci
 ## 1. Purpose
 
 **What we wanted to understand**
-Base learning models predict text; they don't follow instructions or prefer helpful answers. Post-training turns them into assistants. The classic recipe (InstructGPT) is supervised fine-tuning (SFT) followed by RLHF with a learned reward model and PPO, which is powerful but complex and expensive. Newer methods skip the reward model and learn directly from preference pairs (a prompt with a chosen and a rejected answer):
+Base language models predict text; they don't follow instructions or prefer helpful answers. Post-training turns them into assistants. The classic recipe (InstructGPT) is supervised fine-tuning (SFT) followed by RLHF with a learned reward model and PPO, which is powerful but complex and expensive. Newer methods skip the reward model and learn directly from preference pairs (a prompt with a chosen and a rejected answer):
 - **DPO** (Direct Preference Optimization) reparametrizes the RLHF objective so the policy itself acts as an implicit reward model. It is usually run after SFT and needs a frozen reference model.
 - **ORPO** (Odds-Ratio Preference Optimization) folds the preference signal into SFT through an odds-ratio penalty, so it trains in **one stage from the base model** with **no reference model**.
 
@@ -165,7 +165,7 @@ A plausible mechanism: rejected answers in UltraFeedback are often lower-quality
 
 **ORPO behaved like SFT.** ORPO's win rate vs SFT (53%) and reward score were statistically indistinguishable from SFT, and DPO beat it head to head. ORPO's loss is dominated by its SFT term, which is consistent with it matching SFT's length (median 82.5 vs 89 tokens) and stop behavior. With our single setting of λ and learning rate, the preference term appears too weak to change behavior much in one epoch. This does not show ORPO is weaker in general; it shows it is more sensitive to hyperparameters in this regime, or needs more training.
 
-**Cost trade-off.** ORPO is faster end to end (16 vs 29 min) because it skips the separate SFT stage, but its peak memory was 2.5× DPO's even at half the micro-batch. ORPO's TRL implementation computes full-vocabulary log-probabilities for chosen and rejected answers at once, which is expensive with Qwen's 152k-token vocabulary. On a 16 GB GPU, memory, not time, was the binding constraint.
+**Cost trade-off.** ORPO is faster end to end (16 vs 29 min) because it skips the separate SFT stage, but its peak memory was 2.2× DPO's (7.4 vs 3.4 GB) even at half the micro-batch. ORPO's TRL implementation computes full-vocabulary log-probabilities for chosen and rejected answers at once, which is expensive with Qwen's 152k-token vocabulary. On a 16 GB GPU, memory, not time, was the binding constraint.
 
 **No measurable alignment tax.** Raw ARC-Easy accuracy was ~0.66 for every model. Length-normalized accuracy varied (0.53–0.62), but all intervals overlap at n = 200. We can say alignment did not detectably hurt general knowledge; we cannot claim SFT improved it.
 

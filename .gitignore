@@ -1,0 +1,11 @@
+# Model weights and checkpoints live in Google Drive, not in git
+*.safetensors
+*.bin
+*.pt
+*.pth
+models_*/
+**/checkpoint-*/
+# OS / editor
+.DS_Store
+.ipynb_checkpoints/
+__pycache__/

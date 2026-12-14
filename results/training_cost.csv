@@ -1,0 +1,4 @@
+method,train_minutes,peak_gpu_mem_gb,trainable_params,stop_probability,pipeline_minutes
+sft,9.08,2.91,8798208,0.617,9.08
+dpo,19.99,3.37,8798208,0.308,29.07
+orpo,16.24,7.35,8798208,0.593,16.24

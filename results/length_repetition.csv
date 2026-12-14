@@ -1,0 +1,5 @@
+model,median_tokens,mean_tokens,pct_hit_max,pct_looping,mean_repetition
+base,324.0,311.84,41.33,38.0,0.3
+sft,89.0,158.76,12.67,34.0,0.28
+dpo,206.0,236.65,15.33,16.67,0.16
+orpo,82.5,150.61,10.0,32.67,0.3

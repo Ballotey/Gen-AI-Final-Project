@@ -1,0 +1,5 @@
+comparison,win_rate,ci_low,ci_high,lc_win_rate,lc_ci_low,lc_ci_high,length_slope,n
+base vs sft,0.438,0.395,0.48,0.451,0.409,0.502,-0.044,150
+dpo vs sft,0.592,0.548,0.637,0.625,0.568,0.676,-0.147,150
+orpo vs sft,0.527,0.484,0.571,0.527,0.486,0.57,0.075,150
+dpo vs orpo,0.569,0.525,0.612,0.599,0.54,0.655,-0.132,150

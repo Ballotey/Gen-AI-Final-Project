@@ -1,0 +1,5 @@
+model,median_tokens,pct_hit_max,pct_looping,reward_mean,acc_norm,win_rate_vs_sft,lc_win_rate_vs_sft
+base,324.0,41.33,38.0,-4.537,0.53,0.438,0.451
+sft,89.0,12.67,34.0,-2.903,0.62,,
+dpo,206.0,15.33,16.67,-2.149,0.57,0.592,0.625
+orpo,82.5,10.0,32.67,-2.789,0.535,0.527,0.527
