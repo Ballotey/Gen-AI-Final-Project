@@ -3,7 +3,7 @@
 #### Team: Benardicta Allotey, Rowan Amanna, Rahul Patel
 
 #### Video Presentation: 
-#### Demo: notebooks/alignment_demo.ipynb (Gradio app; see [Demo](#Demo)
+#### Demo: notebooks/alignment_demo.ipynb (Gradio app; see [Demo](#Demo)).
 
 
 
