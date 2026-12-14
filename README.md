@@ -52,7 +52,7 @@ Most published comparisons use 7B+ models and large GPU budgets. Students, small
 **Data**
 - **UltraFeedback** (Cui et al., 2023), binarized version trl-lib/ultrafeedback_binarized.
 - Filtered to single-turn prompts, no score ties, and ≤ 2,500 characters (to fit T4 memory), then a fixed random sample (seed 42): **3,000 training pairs** from the train split and **150 evaluation prompts from the test split** (no overlap).
-- Every method trained on the identical file, verified by a shared data fingerprint across teammates.
+- Every method trained on the identical file, verified by a shared data fingerprint across teammates (`681e2d75`). The exact files are in [data/train_pairs.jsonl](data/train_pairs.jsonl) and [data/eval_prompts.jsonl](data/eval_prompts.jsonl).
 
 **Training setup (fairness controls)**
 | **Setting** | **Value (same for all methods unless noted)**|
